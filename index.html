@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acción Comprometida</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body, #root {
+      width: 100%;
+      height: 100%;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+      background: linear-gradient(to bottom right, #f8fafc, #e2e8f0);
+      min-height: 100vh;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useCallback } = React;
+
+    function App() {
+      const [usuario, setUsuario] = useState(null);
+      const [usuarios, setUsuarios] = useState(() => {
+        const guardado = localStorage.getItem('appUsuarios');
+        return guardado ? JSON.parse(guardado) : {};
+      });
+
+      const registrarse = (email, password) => {
+        if (usuarios[email]) {
+          alert('Este email ya existe');
+          return;
+        }
+        const nuevoUsuario = { 
+          email, 
+          password, 
+          valores: [
+            { id: '1', nombre: '🧠 Aprendizaje', color: '#8b5cf6' },
+            { id: '2', nombre: '💪 Salud', color: '#ef4444' },
+            { id: '3', nombre: '🧑‍🏫 Trabajo con sentido', color: '#3b82f6' },
+            { id: '4', nombre: '🤝 Relaciones', color: '#10b981' },
+            { id: '5', nombre: '🌱 Autocuidado', color: '#f59e0b' },
+            { id: '6', nombre: '🌍 Contribución', color: '#06b6d4' },
+            { id: '7', nombre: '🎮 Ocio', color: '#ec4899' }
+          ], 
+          tareas: [] 
+        };
+        const nuevosUsuarios = { ...usuarios, [email]: nuevoUsuario };
+        setUsuarios(nuevosUsuarios);
+        localStorage.setItem('appUsuarios', JSON.stringify(nuevosUsuarios));
+        setUsuario(email);
+        localStorage.setItem('usuarioActual', email);
+      };
+
+      const iniciarSesion = (email, password) => {
+        if (!usuarios[email]) {
+          alert('Email no encontrado');
+          return;
+        }
+        if (usuarios[email].password !== password) {
+          alert('Contraseña incorrecta');
+          return;
+        }
+        setUsuario(email);
+        localStorage.setItem('usuarioActual', email);
+      };
+
+      const cerrarSesion = () => {
+        setUsuario(null);
+        localStorage.removeItem('usuarioActual');
+      };
+
+      // Usar useCallback para memorizar la función onGuardar
+      const handleGuardar = useCallback((valoresActualizados, tareasActualizadas) => {
+        setUsuarios(prevUsuarios => {
+          const nuevosUsuarios = { 
+            ...prevUsuarios, 
+            [usuario]: { 
+              ...prevUsuarios[usuario], 
+              valores: valoresActualizados, 
+              tareas: tareasActualizadas 
+            } 
+          };
+          localStorage.setItem('appUsuarios', JSON.stringify(nuevosUsuarios));
+          return nuevosUsuarios;
+        });
+      }, [usuario]);
+
+      useEffect(() => {
+        const usuarioGuardado = localStorage.getItem('usuarioActual');
+        if (usuarioGuardado && usuarios[usuarioGuardado]) {
+          setUsuario(usuarioGuardado);
+        }
+      }, []);
+
+      if (!usuario) {
+        return <LoginScreen onRegistro={registrarse} onLogin={iniciarSesion} />;
+      }
+
+      return <ACTTaskManager 
+        usuario={usuario} 
+        datosUsuario={usuarios[usuario]} 
+        onGuardar={handleGuardar} 
+        onCerrarSesion={cerrarSesion} 
+      />;
+    }
+
+    function LoginScreen({ onRegistro, onLogin }) {
+      const [email, setEmail] = useState('');
+      const [password, setPassword] = useState('');
+      const [esRegistro, setEsRegistro] = useState(false);
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!email || !password) {
+          alert('Completa todos los campos');
+          return;
+        }
+        if (esRegistro) {
+          onRegistro(email, password);
+          setEmail('');
+          setPassword('');
+          setEsRegistro(false);
+        } else {
+          onLogin(email, password);
+          setEmail('');
+          setPassword('');
+        }
+      };
+
+      return (
+        <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', background: 'linear-gradient(to bottom right, #f8fafc, #e2e8f0)' }}>
+          <div style={{ background: 'white', borderRadius: '1rem', padding: '2rem', maxWidth: '400px', width: '100%', boxShadow: '0 10px 30px rgba(0,0,0,0.1)' }}>
+            <h1 style={{ fontSize: '2rem', textAlign: 'center', marginBottom: '0.5rem', color: '#1e293b' }}>Acción Comprometida</h1>
+            <p style={{ textAlign: 'center', color: '#64748b', marginBottom: '2rem', fontStyle: 'italic' }}>¿Qué acción valiosa eliges hoy?</p>
+
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email"
+                style={{ padding: '0.75rem', border: '2px solid #e2e8f0', borderRadius: '0.5rem', fontSize: '1rem' }}
+              />
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Contraseña"
+                style={{ padding: '0.75rem', border: '2px solid #e2e8f0', borderRadius: '0.5rem', fontSize: '1rem' }}
+              />
+              <button
+                type="submit"
+                style={{ padding: '0.75rem', background: '#1e293b', color: 'white', border: 'none', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '1rem', fontWeight: '500' }}
+              >
+                {esRegistro ? 'Registrarse' : 'Iniciar Sesión'}
+              </button>
+            </form>
+
+            <p style={{ textAlign: 'center', marginTop: '1.5rem', color: '#64748b' }}>
+              {esRegistro ? '¿Ya tienes cuenta?' : '¿No tienes cuenta?'}{' '}
+              <button
+                onClick={() => setEsRegistro(!esRegistro)}
+                style={{ background: 'none', border: 'none', color: '#3b82f6', cursor: 'pointer', fontWeight: '500', textDecoration: 'underline' }}
+              >
+                {esRegistro ? 'Inicia sesión' : 'Regístrate'}
+              </button>
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    function ACTTaskManager({ usuario, datosUsuario, onGuardar, onCerrarSesion }) {
+      const valoresIniciales = [
+        { id: '1', nombre: '🧠 Aprendizaje', color: '#8b5cf6' },
+        { id: '2', nombre: '💪 Salud', color: '#ef4444' },
+        { id: '3', nombre: '🧑‍🏫 Trabajo con sentido', color: '#3b82f6' },
+        { id: '4', nombre: '🤝 Relaciones', color: '#10b981' },
+        { id: '5', nombre: '🌱 Autocuidado', color: '#f59e0b' },
+        { id: '6', nombre: '🌍 Contribución', color: '#06b6d4' },
+        { id: '7', nombre: '🎮 Ocio', color: '#ec4899' }
+      ];
+
+      const valoresRussHarris = {
+        '🧠 Aprendizaje': ['Creatividad', 'Curiosidad', 'Flexibilidad', 'Destreza (practicar y mejorar habilidades)'],
+        '💪 Salud': ['Atención plena', 'Seguridad y protección'],
+        '🧑‍🏫 Trabajo con sentido': ['Compromiso', 'Dedicación', 'Orden', 'Persistencia y compromiso', 'Responsabilidad'],
+        '🤝 Relaciones': ['Asertividad', 'Autenticidad', 'Compasión', 'Conexión', 'Cooperación', 'Amabilidad (simpatía)', 'Gratitud', 'Honestidad', 'Intimidad', 'Amabilidad (cariño/consideración)', 'Amor', 'Apoyo', 'Confianza'],
+        '🌱 Autocuidado': ['Aceptación', 'Cuidar de una misma', 'Coraje', 'Indulgencia (trato amable contigo)', 'Respeto/autoestima'],
+        '🌍 Contribución': ['Contribución y generosidad', 'Aliento (fomentar/recompensar lo valioso)', 'Justicia', 'Libertad e independencia'],
+        '🎮 Ocio': ['Ser aventurera', 'Diversión y humor', 'Sensualidad y placer']
+      };
+
+      const [valores, setValores] = useState(() => {
+        return datosUsuario?.valores && datosUsuario.valores.length > 0 ? datosUsuario.valores : valoresIniciales;
+      });
+      
+      const [tareas, setTareas] = useState(datosUsuario?.tareas || []);
+      const [nuevaTarea, setNuevaTarea] = useState('');
+      const [valorSeleccionado, setValorSeleccionado] = useState('1');
+      const [momentoDia, setMomentoDia] = useState('mañana');
+      const [vista, setVista] = useState('hoy');
+      const [mostrarModal, setMostrarModal] = useState(false);
+      const [fechaParaTarea, setFechaParaTarea] = useState('');
+      const [tareaEditando, setTareaEditando] = useState(null);
+      const [mostrarValoresRH, setMostrarValoresRH] = useState(false);
+
+      // Guardar automáticamente cuando cambian valores o tareas
+      useEffect(() => {
+        if (valores && tareas) {
+          onGuardar(valores, tareas);
+        }
+      }, [valores, tareas]);
+
+      const esDiaPasado = (fecha) => {
+        const hoy = new Date().toISOString().split('T')[0];
+        return fecha < hoy;
+      };
+
+      const esDiaFuturo = (fecha) => {
+        const hoy = new Date().toISOString().split('T')[0];
+        return fecha > hoy;
+      };
+
+      const completarTarea = (id) => {
+        setTareas(tareas.map(t => t.id === id ? { ...t, completada: !t.completada } : t));
+      };
+
+      const agregarTarea = () => {
+        if (nuevaTarea.trim()) {
+          if (tareaEditando) {
+            setTareas(tareas.map(t => 
+              t.id === tareaEditando.id 
+                ? { ...t, titulo: nuevaTarea, valorId: valorSeleccionado, momentoDia: momentoDia }
+                : t
+            ));
+            setTareaEditando(null);
+          } else {
+            const fechaFinal = fechaParaTarea || new Date().toISOString().split('T')[0];
+            const esRegistroPasado = esDiaPasado(fechaFinal);
+            
+            setTareas([...tareas, {
+              id: Date.now().toString(),
+              titulo: nuevaTarea,
+              valorId: valorSeleccionado,
+              momentoDia: momentoDia,
+              completada: esRegistroPasado,
+              fecha: fechaFinal,
+              esRegistroPasado: esRegistroPasado
+            }]);
+          }
+          setNuevaTarea('');
+          setMomentoDia('mañana');
+          setMostrarModal(false);
+          setFechaParaTarea('');
+        }
+      };
+
+      const eliminarTarea = (id) => {
+        setTareas(tareas.filter(t => t.id !== id));
+      };
+
+      const abrirModalConFecha = (fecha) => {
+        setFechaParaTarea(fecha);
+        setMostrarModal(true);
+      };
+
+      const abrirEdicion = (tarea) => {
+        setTareaEditando(tarea);
+        setNuevaTarea(tarea.titulo);
+        setValorSeleccionado(tarea.valorId);
+        setMomentoDia(tarea.momentoDia || 'mañana');
+        setMostrarModal(true);
+      };
+
+      const cancelarEdicion = () => {
+        setMostrarModal(false);
+        setNuevaTarea('');
+        setMomentoDia('mañana');
+        setTareaEditando(null);
+        setFechaParaTarea('');
+      };
+
+      const exportarDatos = () => {
+        const datos = { 
+          usuario: usuario,
+          valores, 
+          tareas, 
+          fechaExportacion: new Date().toISOString(), 
+          version: '2.0' 
+        };
+        const blob = new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `accion-comprometida-${usuario.split('@')[0]}-${new Date().toISOString().split('T')[0]}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      };
+
+      const importarDatos = (event) => {
+        const file = event.target.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            try {
+              const datos = JSON.parse(e.target.result);
+              if (datos.valores && datos.tareas) {
+                setValores(datos.valores);
+                setTareas(datos.tareas);
+                alert('✅ Datos importados correctamente');
+              } else {
+                alert('❌ Archivo no válido');
+              }
+            } catch (error) {
+              alert('❌ Error al leer el archivo');
+            }
+          };
+          reader.readAsText(file);
+        }
+      };
+
+      const getValor = (id) => valores.find(v => v.id === id);
+
+      const iconosMomento = { 'mañana': '🌅', 'mediodia': '☀️', 'tarde': '🌇', 'noche': '🌙' };
+      const ordenMomento = { 'mañana': 1, 'mediodia': 2, 'tarde': 3, 'noche': 4 };
+
+      const hoy = new Date().toISOString().split('T')[0];
+      const tareasHoy = tareas.filter(t => t.fecha === hoy);
+      const tareasActivas = tareasHoy.filter(t => !t.completada).sort((a, b) => ordenMomento[a.momentoDia || 'mañana'] - ordenMomento[b.momentoDia || 'mañana']);
+      const tareasCompletadas = tareasHoy.filter(t => t.completada);
+
+      const obtenerSemanaActual = () => {
+        const hoy = new Date();
+        const diaSemana = hoy.getDay();
+        const lunes = new Date(hoy);
+        lunes.setDate(hoy.getDate() - (diaSemana === 0 ? 6 : diaSemana - 1));
+        const semana = [];
+        const nombresDias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+        const nombresCortos = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+        for (let i = 0; i < 7; i++) {
+          const dia = new Date(lunes);
+          dia.setDate(lunes.getDate() + i);
+          semana.push({ fecha: dia.toISOString().split('T')[0], nombre: nombresCortos[i], completo: nombresDias[i] });
+        }
+        return semana;
+      };
+
+      const semanaActual = obtenerSemanaActual();
+
+      const obtenerEstadisticasSemana = () => {
+        const stats = {};
+        valores.forEach(v => { stats[v.id] = { total: 0, completadas: 0 }; });
+        const fechasSemana = semanaActual.map(d => d.fecha);
+        tareas.forEach(tarea => {
+          if (fechasSemana.includes(tarea.fecha) && stats[tarea.valorId]) {
+            stats[tarea.valorId].total++;
+            if (tarea.completada) stats[tarea.valorId].completadas++;
+          }
+        });
+        return stats;
+      };
+
+      return (
+        <div style={{ minHeight: '100vh', background: 'linear-gradient(to bottom right, #f8fafc, #e2e8f0)', padding: '2rem' }}>
+          <div style={{ maxWidth: '800px', margin: '0 auto' }}>
+            
+            <header style={{ marginBottom: '2rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <div>
+                  <h1 style={{ fontSize: '2rem', fontWeight: '300', color: '#1e293b', marginBottom: '0.5rem' }}>Acción Comprometida</h1>
+                  <p style={{ color: '#64748b', fontStyle: 'italic', margin: 0 }}>¿Qué acción valiosa eliges hoy?</p>
+                  <p style={{ color: '#94a3b8', fontSize: '0.875rem', marginTop: '0.25rem' }}>{usuario}</p>
+                </div>
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <button onClick={() => setMostrarValoresRH(!mostrarValoresRH)} style={{ padding: '0.5rem 1rem', background: '#8b5cf6', color: 'white', border: 'none', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.875rem', fontWeight: '500' }}>💎 Valores</button>
+                  <button onClick={exportarDatos} style={{ padding: '0.5rem 1rem', background: '#10b981', color: 'white', border: 'none', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.875rem', fontWeight: '500' }}>💾</button>
+                  <label style={{ padding: '0.5rem 1rem', background: '#3b82f6', color: 'white', border: 'none', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.875rem', fontWeight: '500' }}>
+                    📥<input type="file" accept=".json" onChange={importarDatos} style={{ display: 'none' }} />
+                  </label>
+                  <button onClick={onCerrarSesion} style={{ padding: '0.5rem 1rem', background: '#ef4444', color: 'white', border: 'none', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.875rem', fontWeight: '500' }}>🚪 Salir</button>
+                </div>
+              </div>
+            </header>
+
+            {/* Modal Valores Russ Harris */}
+            {mostrarValoresRH && (
+              <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', zIndex: 1000 }} onClick={() => setMostrarValoresRH(false)}>
+                <div style={{ background: 'white', borderRadius: '1rem', padding: '2rem', maxWidth: '700px', width: '100%', maxHeight: '80vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
+                    <h2 style={{ fontSize: '1.5rem', fontWeight: '600', color: '#1e293b', margin: 0 }}>💎 Valores de Russ Harris</h2>
+                    <button onClick={() => setMostrarValoresRH(false)} style={{ background: 'none', border: 'none', fontSize: '1.5rem', color: '#94a3b8', cursor: 'pointer' }}>×</button>
+                  </div>
+                  {Object.entries(valoresRussHarris).map(([cat, vals]) => (
+                    <div key={cat} style={{ marginBottom: '1.5rem', border: '2px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem' }}>
+                      <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '0.75rem' }}>{cat}</h3>
+                      <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                        {vals.map((v, i) => (
+                          <li key={i} style={{ padding: '0.5rem', background: '#f8fafc', borderRadius: '0.375rem', fontSize: '0.875rem', marginBottom: '0.5rem' }}>• {v}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <nav style={{ display: 'flex', gap: '0.5rem', marginBottom: '2rem', background: 'white', borderRadius: '0.75rem', padding: '0.25rem' }}>
+              <button onClick={() => setVista('hoy')} style={{ flex: 1, padding: '0.75rem', borderRadius: '0.5rem', border: 'none', background: vista === 'hoy' ? '#1e293b' : 'transparent', color: vista === 'hoy' ? 'white' : '#64748b', cursor: 'pointer', fontWeight: '500' }}>Hoy</button>
+              <button onClick={() => setVista('semana')} style={{ flex: 1, padding: '0.75rem', borderRadius: '0.5rem', border: 'none', background: vista === 'semana' ? '#1e293b' : 'transparent', color: vista === 'semana' ? 'white' : '#64748b', cursor: 'pointer', fontWeight: '500' }}>Semana</button>
+              <button onClick={() => setVista('valores')} style={{ flex: 1, padding: '0.75rem', borderRadius: '0.5rem', border: 'none', background: vista === 'valores' ? '#1e293b' : 'transparent', color: vista === 'valores' ? 'white' : '#64748b', cursor: 'pointer', fontWeight: '500' }}>Valores</button>
+            </nav>
+
+            {/* VISTA HOY */}
+            {vista === 'hoy' && (
+              <div>
+                <section style={{ background: 'white', borderRadius: '1rem', padding: '1.5rem', marginBottom: '1.5rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem' }}>
+                    <h2 style={{ fontSize: '1.25rem', fontWeight: '500' }}>🎯 Acciones clave</h2>
+                    <span style={{ fontSize: '0.875rem', color: '#64748b' }}>Máximo 3</span>
+                  </div>
+                  {tareasActivas.length === 0 ? (
+                    <p style={{ color: '#64748b', fontStyle: 'italic', padding: '1rem 0' }}>Está bien empezar despacio. ¿Qué pequeña acción valiosa puedes hacer?</p>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                      {tareasActivas.map(tarea => {
+                        const valor = getValor(tarea.valorId);
+                        return (
+                          <div key={tarea.id} style={{ border: '2px solid #e2e8f0', borderRadius: '0.5rem', padding: '1rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                            <input type="checkbox" onChange={() => completarTarea(tarea.id)} style={{ width: '20px', height: '20px', cursor: 'pointer' }} />
+                            <div style={{ flex: 1 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                                <span style={{ fontSize: '1.25rem' }}>{iconosMomento[tarea.momentoDia]}</span>
+                                <p style={{ fontWeight: '500', margin: 0 }}>{tarea.titulo}</p>
+                              </div>
+                              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                                <span style={{ fontSize: '0.75rem', padding: '0.25rem 0.75rem', borderRadius: '9999px', background: `${valor.color}20`, color: valor.color, border: `1px solid ${valor.color}40` }}>{valor.nombre}</span>
+                                <span style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'capitalize' }}>{tarea.momentoDia}</span>
+                              </div>
+                            </div>
+                            <button onClick={() => abrirEdicion(tarea)} style={{ background: 'none', border: 'none', color: '#3b82f6', cursor: 'pointer', fontSize: '0.875rem', fontWeight: '500' }}>✏️</button>
+                            <button onClick={() => eliminarTarea(tarea.id)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: '1.25rem' }}>×</button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+
+                {tareasCompletadas.length > 0 && (
+                  <section style={{ background: 'white', borderRadius: '1rem', padding: '1.5rem', marginBottom: '1.5rem' }}>
+                    <h2 style={{ fontSize: '1rem', fontWeight: '500', marginBottom: '1rem', color: '#059669' }}>✓ Completadas hoy</h2>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                      {tareasCompletadas.map(t => <div key={t.id} style={{ color: '#64748b', textDecoration: 'line-through' }}>{t.titulo}</div>)}
+                    </div>
+                  </section>
+                )}
+
+                <section style={{ background: 'white', borderRadius: '1rem', padding: '1.5rem' }}>
+                  <h3 style={{ fontSize: '1rem', fontWeight: '500', marginBottom: '1rem' }}>➕ Agregar nueva acción para hoy</h3>
+                  <input type="text" value={nuevaTarea} onChange={(e) => setNuevaTarea(e.target.value)} onKeyPress={(e) => { if (e.key === 'Enter') { setFechaParaTarea(''); agregarTarea(); } }} placeholder="Ej: Escribir 500 palabras..." style={{ width: '100%', padding: '0.75rem', border: '2px solid #e2e8f0', borderRadius: '0.5rem', marginBottom: '1rem', fontSize: '1rem' }} />
+                  <select value={valorSeleccionado} onChange={(e) => setValorSeleccionado(e.target.value)} style={{ width: '100%', padding: '0.75rem', border: '2px solid #e2e8f0', borderRadius: '0.5rem', marginBottom: '1rem', fontSize: '1rem' }}>
+                    {valores.map(v => <option key={v.id} value={v.id}>{v.nombre}</option>)}
+                  </select>
+                  <select value={momentoDia} onChange={(e) => setMomentoDia(e.target.value)} style={{ width: '100%', padding: '0.75rem', border: '2px solid #e2e8f0', borderRadius: '0.5rem', marginBottom: '1rem', fontSize: '1rem' }}>
+                    <option value="mañana">🌅 Mañana</option>
+                    <option value="mediodia">☀️ Mediodía</option>
+                    <option value="tarde">🌇 Tarde</option>
+                    <option value="noche">🌙 Noche</option>
+                  </select>
+                  <button onClick={() => { setFechaParaTarea(''); agregarTarea(); }} style={{ width: '100%', padding: '0.75rem', background: '#1e293b', color: 'white', border: 'none', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '1rem', fontWeight: '500' }}>Guardar acción</button>
+                </section>
+              </div>
+            )}
+
+            {/* VISTA SEMANA */}
+            {vista === 'semana' && (
+              <div>
+                <section style={{ background: 'white', borderRadius: '1rem', padding: '1.5rem', marginBottom: '1.5rem' }}>
+                  <h2 style={{ fontSize: '1.25rem', fontWeight: '500', marginBottom: '1.5rem' }}>📅 Planificación semanal</h2>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                    {semanaActual.map(dia => {
+                      const tareasDia = tareas.filter(t => t.fecha === dia.fecha);
+                      const completadasDia = tareasDia.filter(t => t.completada).length;
+                      const esHoy = dia.fecha === hoy;
+                      return (
+                        <div key={dia.fecha} style={{ border: esHoy ? '2px solid #1e293b' : '2px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem', background: esHoy ? '#f8fafc' : 'white', opacity: esDiaPasado(dia.fecha) && !esHoy ? 0.7 : 1 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                            <h3 style={{ fontWeight: '600', color: esHoy ? '#1e293b' : '#475569' }}>{dia.completo} {esHoy && '(Hoy)'} {esDiaPasado(dia.fecha) && !esHoy && '📝'}</h3>
+                            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                              <span style={{ fontSize: '0.875rem', color: '#64748b' }}>{completadasDia}/{tareasDia.length}</span>
+                              <button onClick={() => abrirModalConFecha(dia.fecha)} style={{ background: esDiaPasado(dia.fecha) && !esHoy ? '#3b82f6' : '#1e293b', color: 'white', border: 'none', borderRadius: '0.375rem', padding: '0.25rem 0.75rem', cursor: 'pointer', fontSize: '0.875rem', fontWeight: '500' }}>
+                                {esDiaPasado(dia.fecha) && !esHoy ? '+ Registrar' : '+ Añadir'}
+                              </button>
+                            </div>
+                          </div>
+                          {tareasDia.length > 0 ? (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                              {tareasDia.map(tarea => {
+                                const valor = getValor(tarea.valorId);
+                                return (
+                                  <div key={tarea.id} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem' }}>
+                                    <input type="checkbox" checked={tarea.completada} onChange={() => completarTarea(tarea.id)} style={{ width: '16px', height: '16px', cursor: 'pointer' }} />
+                                    <span style={{ fontSize: '1rem' }}>{iconosMomento[tarea.momentoDia || 'mañana']}</span>
+                                    <span style={{ flex: 1, color: tarea.completada ? '#94a3b8' : '#1e293b', textDecoration: tarea.completada ? 'line-through' : 'none' }}>{tarea.titulo}</span>
+                                    <span style={{ fontSize: '0.75rem', padding: '0.125rem 0.5rem', borderRadius: '9999px', background: `${valor.color}20`, color: valor.color }}>{valor.nombre.split(' ')[0]}</span>
+                                    <button onClick={() => abrirEdicion(tarea)} style={{ background: 'none', border: 'none', color: '#3b82f6', cursor: 'pointer', fontSize: '0.875rem' }}>✏️</button>
+                                    <button onClick={() => eliminarTarea(tarea.id)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: '1rem' }}>×</button>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <p style={{ fontSize: '0.875rem', color: '#94a3b8', fontStyle: 'italic' }}>Sin acciones planificadas</p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                <section style={{ background: 'white', borderRadius: '1rem', padding: '1.5rem' }}>
+                  <h2 style={{ fontSize: '1.25rem', fontWeight: '500', marginBottom: '1.5rem' }}>⚖️ Equilibrio de valores esta semana</h2>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                    {valores.map(valor => {
+                      const stats = obtenerEstadisticasSemana();
+                      const { total, completadas } = stats[valor.id];
+                      return (
+                        <div key={valor.id}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+                            <span style={{ fontSize: '0.875rem', fontWeight: '500', color: '#475569' }}>{valor.nombre}</span>
+                            <span style={{ fontSize: '0.875rem', color: '#64748b' }}>{completadas}/{total} completadas</span>
+                          </div>
+                          <div style={{ width: '100%', height: '8px', background: '#e2e8f0', borderRadius: '9999px', overflow: 'hidden' }}>
+                            <div style={{ width: `${total > 0 ? (completadas / total) * 100 : 0}%`, height: '100%', background: valor.color, borderRadius: '9999px', transition: 'width 0.3s' }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <p style={{ marginTop: '1.5rem', padding: '1rem', background: '#fef3c7', border: '1px solid #fbbf24', borderRadius: '0.5rem', fontSize: '0.875rem', color: '#78350f' }}>
+                    💡 ¿Qué te dice esta distribución? ¿Hay algún valor que necesite más atención?
+                  </p>
+                </section>
+              </div>
+            )}
+
+            {/* VISTA VALORES */}
+            {vista === 'valores' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                {valores.map(valor => {
+                  const accionesValor = tareas.filter(t => t.valorId === valor.id);
+                  return (
+                    <section key={valor.id} style={{ background: 'white', borderRadius: '1rem', padding: '1.5rem' }}>
+                      <div style={{ display: 'inline-block', padding: '0.5rem 1rem', borderRadius: '0.5rem', background: `${valor.color}20`, color: valor.color, border: `1px solid ${valor.color}40`, marginBottom: '1rem', fontWeight: '500' }}>
+                        {valor.nombre}
+                      </div>
+                      {accionesValor.length > 0 ? (
+                        <div>
+                          <p style={{ fontSize: '0.875rem', color: '#64748b', marginBottom: '0.5rem' }}>Acciones asociadas: {accionesValor.length}</p>
+                          <ul style={{ listStyle: 'disc', paddingLeft: '1.5rem' }}>
+                            {accionesValor.map(accion => (
+                              <li key={accion.id} style={{ color: '#475569', marginBottom: '0.25rem' }}>
+                                {accion.titulo} {accion.completada && <span style={{ color: '#10b981' }}>✓</span>}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : (
+                        <p style={{ color: '#f59e0b', fontSize: '0.875rem', background: '#fef3c7', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #fbbf24' }}>
+                          ⚠️ Sin acciones recientes. ¿Es momento de retomar?
+                        </p>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* MODAL AGREGAR/EDITAR */}
+            {mostrarModal && (
+              <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', zIndex: 1000 }} onClick={(e) => { if (e.target === e.currentTarget) cancelarEdicion(); }}>
+                <div style={{ background: 'white', borderRadius: '1rem', padding: '1.5rem', maxWidth: '500px', width: '100%' }}>
+                  <h3 style={{ fontSize: '1.25rem', fontWeight: '500', marginBottom: '1rem' }}>
+                    {tareaEditando ? '✏️ Editar acción' : fechaParaTarea && esDiaPasado(fechaParaTarea) ? '📝 Registrar acción realizada' : fechaParaTarea && esDiaFuturo(fechaParaTarea) ? `📅 Planificar para ${semanaActual.find(d => d.fecha === fechaParaTarea)?.completo || 'ese día'}` : `➕ Nueva acción para ${semanaActual.find(d => d.fecha === fechaParaTarea)?.completo || 'hoy'}`}
+                  </h3>
+                  
+                  {fechaParaTarea && esDiaPasado(fechaParaTarea) && !tareaEditando && (
+                    <div style={{ padding: '0.75rem', background: '#dbeafe', border: '1px solid #3b82f6', borderRadius: '0.5rem', marginBottom: '1rem' }}>
+                      <p style={{ fontSize: '0.875rem', color: '#1e40af', margin: 0 }}>💚 <strong>Registrando acción del pasado:</strong> Esta acción se marcará como completada automáticamente.</p>
+                    </div>
+                  )}
+
+                  {fechaParaTarea && esDiaFuturo(fechaParaTarea) && !tareaEditando && (
+                    <div style={{ padding: '0.75rem', background: '#f0fdf4', border: '1px solid #10b981', borderRadius: '0.5rem', marginBottom: '1rem' }}>
+                      <p style={{ fontSize: '0.875rem', color: '#065f46', margin: 0 }}>📅 <strong>Planificando acción futura:</strong> Esta acción quedará pendiente hasta que la completes.</p>
+                    </div>
+                  )}
+
+                  <input type="text" value={nuevaTarea} onChange={(e) => setNuevaTarea(e.target.value)} onKeyPress={(e) => { if (e.key === 'Enter') agregarTarea(); }} placeholder={fechaParaTarea && esDiaPasado(fechaParaTarea) ? "¿Qué acción valiosa realizaste?" : "¿Qué acción valiosa quieres hacer?"} style={{ width: '100%', padding: '0.75rem', border: '2px solid #e2e8f0', borderRadius: '0.5rem', marginBottom: '1rem', fontSize: '1rem' }} autoFocus />
+                  <select value={valorSeleccionado} onChange={(e) => setValorSeleccionado(e.target.value)} style={{ width: '100%', padding: '0.75rem', border: '2px solid #e2e8f0', borderRadius: '0.5rem', marginBottom: '1rem', fontSize: '1rem' }}>
+                    {valores.map(v => <option key={v.id} value={v.id}>{v.nombre}</option>)}
+                  </select>
+                  <select value={momentoDia} onChange={(e) => setMomentoDia(e.target.value)} style={{ width: '100%', padding: '0.75rem', border: '2px solid #e2e8f0', borderRadius: '0.5rem', marginBottom: '1rem', fontSize: '1rem' }}>
+                    <option value="mañana">🌅 Mañana</option>
+                    <option value="mediodia">☀️ Mediodía</option>
+                    <option value="tarde">🌇 Tarde</option>
+                    <option value="noche">🌙 Noche</option>
+                  </select>
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <button onClick={cancelarEdicion} style={{ flex: 1, padding: '0.75rem', background: '#e2e8f0', color: '#475569', border: 'none', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '1rem', fontWeight: '500' }}>Cancelar</button>
+                    <button onClick={agregarTarea} style={{ flex: 1, padding: '0.75rem', background: '#1e293b', color: 'white', border: 'none', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '1rem', fontWeight: '500' }}>
+                      {tareaEditando ? 'Actualizar' : fechaParaTarea && esDiaPasado(fechaParaTarea) ? 'Registrar' : 'Guardar'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+            
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
